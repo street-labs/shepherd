@@ -81,8 +81,8 @@ public struct iOSAppView: View {
             }
         }
         .onAppear {
-            // Triggers loadIdentityAtLaunch (presents the Identity sheet when no
-            // identity is stored). Implements: FR-id-screen-when-no-identity,
+            // Triggers loadIdentityAtLaunch (never presents the Identity sheet;
+            // that opens from Settings). Implements: FR-id-screen-when-no-identity,
             // FR-sri-identity-load, FR-id-ios-screen-is-only-path
             store.send(.windowAppeared)
         }

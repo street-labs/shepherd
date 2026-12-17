@@ -1,6 +1,6 @@
 ---
-product-hash: 759a7eb8999156e9454875a44bb0df553a15e1756c8d20e8d5047df09b755718
-product-slugs: [AC-id-active-shown, AC-id-bunker-can-publish, AC-id-bunker-connect-failure, AC-id-bunker-login-invalid-uri, AC-id-bunker-login-valid, AC-id-bunker-logout, AC-id-bunker-no-host-key, AC-id-bunker-persists, AC-id-create-new, AC-id-create-persists, AC-id-created-can-publish, AC-id-dismiss-read-only, AC-id-login-invalid, AC-id-login-valid, AC-id-logout, AC-id-no-plaintext, AC-id-out-of-band-skips, AC-id-switch, FR-id-active-indicator, FR-id-bunker-connect-failure, FR-id-bunker-login, FR-id-bunker-persist, FR-id-create-new, FR-id-logout, FR-id-no-silent-override, FR-id-nsec-login, FR-id-optional-reentry, FR-id-out-of-band-honored, FR-id-persistence, FR-id-screen-when-no-identity, FR-id-show-new-nsec, FR-sr-bunker-signing, FR-sr-reviewer-identity, FR-srm-bunker-connect, FR-srm-bunker-sign-failure, FR-srm-event-sign, FR-srm-identity-indicator, FR-srm-identity-load, NFR-id-bunker-connect-latency, NFR-id-key-stays-local, NFR-id-key-validity, NFR-id-login-latency, NFR-id-no-plaintext-key]
+product-hash: 0096e6a13142e63d9dd385ad671157634639ff320093f5e5e261f195d2c28ccd
+product-slugs: [AC-id-active-shown, AC-id-bunker-can-publish, AC-id-bunker-connect-failure, AC-id-bunker-login-invalid-uri, AC-id-bunker-login-valid, AC-id-bunker-logout, AC-id-bunker-no-host-key, AC-id-bunker-persists, AC-id-create-new, AC-id-create-persists, AC-id-created-can-publish, AC-id-dismiss-read-only, AC-id-login-invalid, AC-id-login-valid, AC-id-logout, AC-id-no-launch-prompt, AC-id-no-plaintext, AC-id-out-of-band-skips, AC-id-switch, FR-id-active-indicator, FR-id-bunker-connect-failure, FR-id-bunker-login, FR-id-bunker-persist, FR-id-create-new, FR-id-logout, FR-id-no-silent-override, FR-id-nsec-login, FR-id-optional-reentry, FR-id-out-of-band-honored, FR-id-persistence, FR-id-screen-when-no-identity, FR-id-show-new-nsec, FR-sr-bunker-signing, FR-sr-reviewer-identity, FR-srm-bunker-connect, FR-srm-bunker-sign-failure, FR-srm-event-sign, FR-srm-identity-indicator, FR-srm-identity-load, NFR-id-bunker-connect-latency, NFR-id-key-stays-local, NFR-id-key-validity, NFR-id-login-latency, NFR-id-no-plaintext-key]
 ---
 # Identity — iOS Technical Spec
 
@@ -14,7 +14,7 @@ An iOS `IdentityFeature` (TCA) that presents the in-app login/create-identity sh
 
 ## Technical Approach
 
-The sheet is a standalone TCA reducer presented by `AppFeature` at launch when no identity resolves from Keychain, and reachable on demand. It does three things: validate/adopt a pasted `nsec`, generate a new keypair, and parse/connect a `bunker://` URI. The adopted secret key (local-key form) or bunker URI (bunker form) is persisted in the iOS Keychain (never plaintext on disk) via `KeychainClient`; `IdentityClient.loadIdentity` reads from Keychain as its sole source on iOS. Everything downstream (signing, indicator, publishing) is unchanged because it keys off the loaded `ReviewerIdentity` + cached secret, exactly as on macOS.
+The sheet is a standalone TCA reducer presented by `AppFeature` on demand (`openIdentityScreen`, from Settings), never at launch. It does three things: validate/adopt a pasted `nsec`, generate a new keypair, and parse/connect a `bunker://` URI. The adopted secret key (local-key form) or bunker URI (bunker form) is persisted in the iOS Keychain (never plaintext on disk) via `KeychainClient`; `IdentityClient.loadIdentity` reads from Keychain as its sole source on iOS. Everything downstream (signing, indicator, publishing) is unchanged because it keys off the loaded `ReviewerIdentity` + cached secret, exactly as on macOS.
 
 The existing shared `IdentityFeature`, `IdentityView`, `IdentityClient`, `KeychainClient`, `BunkerClient`, `NostrSigner`, `Bech32` (via `NIP19Decode`), and `ReviewerIdentity` already live in the macOS SPM package (`engineering/apps/macos/Sources/`) and are compiled for iOS via the multiplatform package (see `./code-review-prompt.md`). They are reused verbatim — no iOS copy is maintained. `KeychainClient` uses `SecItem*` (Foundation/Security), `IdentityClient` is Foundation-based, and `IdentityFeature`/`IdentityView` are SwiftUI, so all compile for iOS unchanged. On iOS the env-var and `~/.config` out-of-band sources are empty, so `loadIdentity` resolves Keychain-only (`FR-id-ios-screen-is-only-path`).
 
@@ -62,7 +62,7 @@ public struct KeychainClient: Sendable {
 - **`IdentityFeature`** (shared, reused from `engineering/apps/macos/Sources/IdentityFeature/`): the existing reducer + view for the login/create sheet. `IdentityFeature.swift` (state, actions, validation/login/create/logout effects) and `IdentityView.swift` (the SwiftUI form) compile for iOS unchanged.
 - **`KeychainClient`** (shared, reused from `engineering/apps/macos/Sources/Dependencies/KeychainClient.swift`): the existing `SecItemAdd`/`SecItemCopyMatching`/`SecItemDelete` wrappers with `@DependencyClient` + `liveValue` (Foundation/Security — cross-platform).
 - **`IdentityClient`** (shared, reused): already provides `loginWithKey`, `createNewIdentity`, `loginWithBunker`, `logout`, and the Keychain source in `loadIdentity`. The cached `LoadedIdentity` is refreshed when a login/create/logout mutates the Keychain. On iOS the env/file out-of-band sources are empty, so `loadIdentity` resolves Keychain-only.
-- **`AppFeature`** (shared, reused): the existing reducer already resolves identity from Keychain at launch (`loadIdentityAtLaunch`), presents the Identity sheet when `nil` (`FR-id-screen-when-no-identity`), and reopens it on demand (`openIdentityScreen`, `FR-id-optional-reentry`).
+- **`AppFeature`** (shared, reused): the existing reducer already resolves identity from Keychain at launch (`loadIdentityAtLaunch`), leaves the app in read-only mode when `nil` (`FR-id-screen-when-no-identity`), and presents the Identity sheet only on demand (`openIdentityScreen`, `FR-id-optional-reentry`).
 
 ## State Management
 
@@ -73,7 +73,7 @@ public struct KeychainClient: Sendable {
 - **Invalid nsec**: `loginWithKey` returns `.failure(.invalidKey)` → inline "Not a valid nsec" error; stays on the input state.
 - **Keychain write failure**: `.failure(.storageFailed)` → "Could not save identity — check Keychain access"; the identity is not adopted if it could not be persisted.
 - **Bunker URI malformed / connect failure**: `.failure(.invalidURI)` (no connection) or `.failure(.connectFailed)` (unreachable/refused/timeout) → matching error, URI retained for retry; on `.connectFailed` the persisted URI is removed so no orphaned identity lingers.
-- **Keychain read failure at launch**: `loadIdentity` falls through to none → the login sheet appears. No silent failure.
+- **Keychain read failure at launch**: `loadIdentity` falls through to none → the app runs with no identity and the identity indicator says replies won't publish. No silent failure.
 
 ## Performance Considerations
 
@@ -92,7 +92,7 @@ Validation, key derivation, and Keychain writes are synchronous local operations
 The identity feature already exists in the shared macOS package and is reused on iOS, so the iOS-side work is wiring (the shared `AppFeature` already does it) plus build verification:
 
 1. **Verify multiplatform build** — confirm `KeychainClient`, `IdentityClient`, `BunkerClient`, `NostrSigner`, `IdentityFeature`, and `IdentityView` compile for the iOS app target via the multiplatform package.
-2. **Re-wire `AppFeature` launch gate on iOS** — the existing `loadIdentityAtLaunch`/`openIdentityScreen`/`identityAdopted`/`identityLoggedOut` paths drive the sheet on iOS exactly as on macOS; verify the iOS root view presents `IdentityFeature` as a sheet over the empty state.
+2. **Wire `AppFeature` identity paths on iOS** — the existing `loadIdentityAtLaunch`/`openIdentityScreen`/`identityAdopted`/`identityLoggedOut` paths drive the sheet on iOS exactly as on macOS; verify the iOS root view presents `IdentityFeature` as a sheet over the empty state.
 3. **Tests** — the shared `IdentityFeatureTests`/`KeychainClient` tests run on iOS; add any iOS-specific Keychain-format assertions if needed. See QA plan.
 
 ## Code Map

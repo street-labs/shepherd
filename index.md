@@ -3849,6 +3849,12 @@ Each entry lists a requirement slug and every artifact that references it:
 - **Design**: `design/ios/identity.md`
 - **Engineering**: `engineering/ios/identity.md`
 - **QA**: `qa/ios/identity.md`
+### `AC-id-no-launch-prompt`
+- **Defined in**: `product/identity.md`
+- **Design**: `design/macos/identity.md`, `design/ios/identity.md`
+- **Engineering**: `engineering/macos/identity.md`, `engineering/ios/identity.md`
+- **QA**: `qa/macos/identity.md` -> `TC-id-no-launch-prompt`; `qa/ios/identity.md` -> `TC-id-ios-no-launch-prompt`
+
 ### `AC-id-dismiss-read-only`
 - **Defined in**: `product/identity.md`
 - **Design**: `design/macos/identity.md`

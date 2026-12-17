@@ -18,7 +18,7 @@ The shared Identity spec describes an in-app login/create screen that coexists w
 - `FR-id-bunker-login` — Login with bunker URI
 - `FR-id-bunker-persist` — Persist bunker identity across launches
 - `FR-id-bunker-connect-failure` — Bunker connect failure during login
-- `FR-id-screen-when-no-identity` — Screen shown when no identity (at launch, when no stored identity exists)
+- `FR-id-screen-when-no-identity` — Screen available when no identity (opened on demand, never at launch)
 - `FR-id-optional-reentry` — Optional re-entry (open the screen again to switch/log out)
 - `NFR-id-no-plaintext-key` — Secret key never in plaintext
 - `NFR-id-key-stays-local` — No key leaves the device
@@ -35,10 +35,10 @@ The shared Identity spec describes an in-app login/create screen that coexists w
 ## iOS-Specific Functional Requirements
 
 ### `FR-id-ios-keychain-storage` — Identity persists via the platform secure store
-The in-app-stored identity (a 32-byte secret key for the local-key form, or the `bunker://` URI for the bunker form) is persisted in the iOS Keychain (the platform secure storage facility), never in plaintext on disk. This realizes `FR-id-persistence` and `FR-id-bunker-persist` on iOS. The stored material is the minimum needed to restore the identity on the next launch. If the Keychain cannot be read at launch (unavailable or corrupt), the login screen is presented again rather than failing silently. The specific Keychain service/account and any access-group are engineering decisions.
+The in-app-stored identity (a 32-byte secret key for the local-key form, or the `bunker://` URI for the bunker form) is persisted in the iOS Keychain (the platform secure storage facility), never in plaintext on disk. This realizes `FR-id-persistence` and `FR-id-bunker-persist` on iOS. The stored material is the minimum needed to restore the identity on the next launch. If the Keychain cannot be read at launch (unavailable or corrupt), the app proceeds with no active identity and says so where publishing is offered, rather than failing silently. The specific Keychain service/account and any access-group are engineering decisions.
 
 ### `FR-id-ios-screen-is-only-path` — The in-app screen is the sole identity configuration path
-Because iOS exposes no environment variables or config files to the reviewer, the in-app identity screen is the only way to configure, view, and change the reviewer's Nostr identity. The screen is presented at launch when no stored identity exists (`FR-id-screen-when-no-identity`) and is reachable on demand to switch or log out (`FR-id-optional-reentry`). There is no out-of-band alternative on iOS.
+Because iOS exposes no environment variables or config files to the reviewer, the in-app identity screen is the only way to configure, view, and change the reviewer's Nostr identity. The screen is reachable on demand to log in when no identity exists (`FR-id-screen-when-no-identity`) and to switch or log out (`FR-id-optional-reentry`); it is never presented at launch. There is no out-of-band alternative on iOS.
 
 ## iOS-Specific Non-Functional Requirements
 
@@ -47,13 +47,13 @@ Because iOS exposes no environment variables or config files to the reviewer, th
 ## iOS-Specific Acceptance Criteria
 
 - [ ] **Identity stored in Keychain** `AC-id-ios-keychain-storage`: Given the reviewer logs in with an `nsec` in-app, when the reviewer relaunches the app, then the identity is still active (no login screen) and the raw `nsec` is not present in plaintext anywhere on disk (only in the Keychain). Given the reviewer logs in with a `bunker://` URI, when the reviewer relaunches, then the app reconnects using the stored URI and the URI is not in plaintext on disk.
-- [ ] **Screen is the only path** `AC-id-ios-screen-is-only-path`: Given a fresh install with no stored identity, when the reviewer launches the app, then the in-app identity screen is presented and there is no env-var or config-file alternative; the reviewer either logs in, creates an identity, or skips to read-only mode.
+- [ ] **Screen is the only path** `AC-id-ios-screen-is-only-path`: Given a fresh install with no stored identity, when the reviewer launches the app, then no identity screen appears; when the reviewer opens the identity screen on demand, they can log in, create an identity, or skip, and there is no env-var or config-file alternative.
 
 ## Open Questions
 
 1. **Keychain access group / sharing**: whether the iOS app uses a keychain-access-group (for potential future shared-keychain scenarios with a macOS app via iCloud Keychain) is an engineering decision; v1 uses the app's default Keychain.
-2. **Screen placement**: the shared spec leaves where the screen sits in the launch flow as a design decision (`product/identity.md` Open Question 2). On iOS it is a sheet/full-screen form presented over the empty state, not a separate window (iOS has no multi-window). See `../../design/ios/identity.md`.
-3. **Confirm-backup enforcement strength**: inherited unchanged from the shared spec (Open Question 3). v1 uses a single "I've saved my key" confirmation.
+2. **Screen placement**: on iOS the screen is a sheet/full-screen form presented over the empty state, not a separate window (iOS has no multi-window). See `../../design/ios/identity.md`.
+3. **Confirm-backup enforcement strength**: inherited unchanged from the shared spec (Open Question 2). v1 uses a single "I've saved my key" confirmation.
 
 ## Dependencies
 

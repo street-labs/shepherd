@@ -1,6 +1,6 @@
 ---
-product-hash: 759a7eb8999156e9454875a44bb0df553a15e1756c8d20e8d5047df09b755718
-product-slugs: [AC-id-active-shown, AC-id-bunker-can-publish, AC-id-bunker-connect-failure, AC-id-bunker-login-invalid-uri, AC-id-bunker-login-valid, AC-id-bunker-logout, AC-id-bunker-no-host-key, AC-id-bunker-persists, AC-id-create-new, AC-id-create-persists, AC-id-created-can-publish, AC-id-dismiss-read-only, AC-id-login-invalid, AC-id-login-valid, AC-id-logout, AC-id-no-plaintext, AC-id-out-of-band-skips, AC-id-switch, FR-id-active-indicator, FR-id-bunker-connect-failure, FR-id-bunker-login, FR-id-bunker-persist, FR-id-create-new, FR-id-logout, FR-id-no-silent-override, FR-id-nsec-login, FR-id-optional-reentry, FR-id-out-of-band-honored, FR-id-persistence, FR-id-screen-when-no-identity, FR-id-show-new-nsec, FR-sr-bunker-signing, FR-sr-reviewer-identity, FR-srm-bunker-connect, FR-srm-bunker-sign-failure, FR-srm-event-sign, FR-srm-identity-indicator, FR-srm-identity-load, NFR-id-bunker-connect-latency, NFR-id-key-stays-local, NFR-id-key-validity, NFR-id-login-latency, NFR-id-no-plaintext-key]
+product-hash: 0096e6a13142e63d9dd385ad671157634639ff320093f5e5e261f195d2c28ccd
+product-slugs: [AC-id-active-shown, AC-id-bunker-can-publish, AC-id-bunker-connect-failure, AC-id-bunker-login-invalid-uri, AC-id-bunker-login-valid, AC-id-bunker-logout, AC-id-bunker-no-host-key, AC-id-bunker-persists, AC-id-create-new, AC-id-create-persists, AC-id-created-can-publish, AC-id-dismiss-read-only, AC-id-login-invalid, AC-id-login-valid, AC-id-logout, AC-id-no-launch-prompt, AC-id-no-plaintext, AC-id-out-of-band-skips, AC-id-switch, FR-id-active-indicator, FR-id-bunker-connect-failure, FR-id-bunker-login, FR-id-bunker-persist, FR-id-create-new, FR-id-logout, FR-id-no-silent-override, FR-id-nsec-login, FR-id-optional-reentry, FR-id-out-of-band-honored, FR-id-persistence, FR-id-screen-when-no-identity, FR-id-show-new-nsec, FR-sr-bunker-signing, FR-sr-reviewer-identity, FR-srm-bunker-connect, FR-srm-bunker-sign-failure, FR-srm-event-sign, FR-srm-identity-indicator, FR-srm-identity-load, NFR-id-bunker-connect-latency, NFR-id-key-stays-local, NFR-id-key-validity, NFR-id-login-latency, NFR-id-no-plaintext-key]
 ---
 # Identity — iOS Test Plan
 
@@ -16,7 +16,7 @@ The in-app Nostr identity login and creation flow for iPhone and iPad: pasting a
 ## Test Approach
 
 - **Automated (Swift Testing + TCA `TestStore`)**: `IdentityFeature` reducer — form-toggle, nsec validation (valid/invalid), create-new → backup-reveal → confirm, bunker login (valid URI → connecting → adopted; malformed URI → error; connect failure → error + URI retained), logout, switch. `IdentityClient` — `loginWithKey`/`createNewIdentity`/`loginWithBunker`/`logout` with stubbed `KeychainClient` and `BunkerClient`. `KeychainClient` — read/write/delete both formats (test double + an integration test against the real Keychain on a device/simulator).
-- **Manual (iPhone + iPad, iOS 17+)**: first-run sheet presentation, paste login, create + backup reveal, bunker login against a test signer, persistence across relaunch, logout, read-only skip, VoiceOver, no-plaintext on-disk inspection.
+- **Manual (iPhone + iPad, iOS 17+)**: launch without a sign-in prompt, on-demand sheet presentation, paste login, create + backup reveal, bunker login against a test signer, persistence across relaunch, logout, read-only skip, VoiceOver, no-plaintext on-disk inspection.
 
 ## Coverage Matrix
 
@@ -28,6 +28,7 @@ The in-app Nostr identity login and creation flow for iPhone and iPad: pasting a
 | `AC-id-create-persists` | `TC-id-ios-create-persists` | Not started |
 | `AC-id-created-can-publish` | `TC-id-ios-created-publishes` | Not started |
 | `AC-id-logout` | `TC-id-ios-logout`, `TC-id-ios-logout-then-relaunch` | Not started |
+| `AC-id-no-launch-prompt` | `TC-id-ios-no-launch-prompt` | Not started |
 | `AC-id-dismiss-read-only` | `TC-id-ios-skip-read-only` | Not started |
 | `AC-id-active-shown` | `TC-id-ios-active-indicator` | Not started |
 | `AC-id-no-plaintext` | `TC-id-ios-no-plaintext-disk` | Not started |
@@ -47,13 +48,13 @@ The in-app Nostr identity login and creation flow for iPhone and iPad: pasting a
 ### Local-key login
 
 #### `TC-id-ios-login-valid` — Login with valid nsec (Automated + Manual)
-1. Launch with no stored identity → the Identity Sheet appears.
+1. With no stored identity, open Settings > Identity… → the Identity Sheet appears.
 2. Paste a valid `nsec1…` → tap Sign In.
 - **Expected**: The app adopts the identity, derives the public key, surfaces the active identity indicator, and dismisses the sheet. (`AC-id-login-valid`)
 
 #### `TC-id-ios-login-persists` — Login persists across relaunch (Manual)
 1. Login with a valid `nsec`; relaunch the app.
-- **Expected**: No login sheet appears; the identity is still active. (`AC-id-login-valid`, `AC-id-create-persists` analogue)
+- **Expected**: The identity is still active. (`AC-id-login-valid`, `AC-id-create-persists` analogue)
 
 #### `TC-id-ios-login-invalid-format` / `-checksum` / `-length` — Invalid key rejected (Automated + Manual)
 1. Submit a malformed string (not `nsec1…`, bad checksum, or not a 32-byte key).
@@ -89,15 +90,19 @@ The in-app Nostr identity login and creation flow for iPhone and iPad: pasting a
 
 #### `TC-id-ios-logout-then-relaunch` — Logout persists across relaunch (Manual)
 1. Log out, relaunch.
-- **Expected**: The login sheet appears (no stored identity). (`AC-id-logout`)
+- **Expected**: No identity is active, and no login sheet appears on its own. (`AC-id-logout`)
 
 #### `TC-id-ios-switch-identity` — Switch identity (Automated + Manual)
 1. While logged in with identity A, open the sheet, tap "Switch Identity", paste a different `nsec` B, sign in.
 - **Expected**: Identity B becomes active; the indicator reflects B; A's stored key is replaced. (`AC-id-switch`)
 
 #### `TC-id-ios-skip-read-only` — Skip to read-only (Manual)
-1. On the first-run sheet, tap "Skip for now".
+1. Open Settings > Identity… with no identity, then tap "Skip for now".
 - **Expected**: The sheet dismisses into read-only / local-only mode; publishing is unavailable with a clear indication; comments save locally. (`AC-id-dismiss-read-only`)
+
+#### `TC-id-ios-no-launch-prompt` — Launch is not interrupted (Automated + Manual)
+1. With no stored identity, launch the app.
+- **Expected**: The empty state appears with no Identity Sheet. (`AC-id-no-launch-prompt`)
 
 #### `TC-id-ios-active-indicator` — Active identity shown (Manual)
 1. After login, observe the identity indicator.
@@ -127,7 +132,7 @@ The in-app Nostr identity login and creation flow for iPhone and iPad: pasting a
 
 #### `TC-id-ios-bunker-logout` — Bunker logout forgets URI (Automated + Manual)
 1. While logged in via a bunker, log out.
-- **Expected**: The stored URI is removed; publishing becomes unavailable; the next launch shows the login sheet. (`AC-id-bunker-logout`)
+- **Expected**: The stored URI is removed; publishing becomes unavailable; the next launch has no active identity. (`AC-id-bunker-logout`)
 
 #### `TC-id-ios-bunker-no-host-key` — No host key on device (Manual)
 1. After a bunker login, inspect the app's on-disk footprint and memory.
@@ -144,8 +149,8 @@ The in-app Nostr identity login and creation flow for iPhone and iPad: pasting a
 - **Expected**: The raw `nsec` / secret-key bytes do not appear in plaintext anywhere on disk; only Keychain holds the identity material. (`AC-id-no-plaintext`, `AC-id-ios-keychain-storage`)
 
 #### `TC-id-ios-screen-only-path` — Screen is the only path (Manual)
-1. On a fresh install, launch the app.
-- **Expected**: The in-app Identity Sheet is presented; there is no env-var or config-file alternative; the reviewer either logs in, creates, or skips to read-only. (`AC-id-ios-screen-is-only-path`)
+1. On a fresh install, launch the app, then open Settings > Identity….
+- **Expected**: No sheet appears at launch. The Identity Sheet opens on demand; there is no env-var or config-file alternative; the reviewer either logs in, creates, or skips to read-only. (`AC-id-ios-screen-is-only-path`)
 
 ## Out of Scope
 

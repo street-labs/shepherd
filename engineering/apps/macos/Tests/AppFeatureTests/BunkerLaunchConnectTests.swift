@@ -35,15 +35,22 @@ struct BunkerLaunchConnectTests {
         #expect(didConnect.value)
     }
 
-    @Test("loadIdentityAtLaunch with no identity shows the identity screen and does not connect")
-    func noIdentityGates() async {
+    // Covers: TC-id-no-launch-prompt
+    @Test("launch with no identity does not present the identity screen; opening it on demand does")
+    func noIdentityDoesNotPrompt() async {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         } withDependencies: {
             $0.identityClient.loadIdentity = { nil }
         }
         store.exhaustivity = .off
-        await store.send(.loadIdentityAtLaunch)
+        await store.send(.windowAppeared)
+        await store.receive(\.loadIdentityAtLaunch)
+        #expect(store.state.identity == nil)
+        await store.send(.settingsRequested)
+        await store.send(.openIdentityScreen)
         #expect(store.state.identity != nil)
+        // Sibling sheets: Settings must close for the identity screen to show.
+        #expect(store.state.settings == nil)
     }
 }

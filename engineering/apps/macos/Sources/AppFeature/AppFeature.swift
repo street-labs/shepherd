@@ -584,19 +584,15 @@ public struct AppFeature {
 
                 // MARK: - Window Lifecycle
 
-                // Implements: FR-id-screen-when-no-identity (launch gate)
                 case .windowAppeared:
                     return .send(.loadIdentityAtLaunch)
 
+                // Never presents the identity screen: reviewing needs no identity, so
+                // the screen opens only via `openIdentityScreen`.
                 // Implements: FR-id-screen-when-no-identity
                 case .loadIdentityAtLaunch:
                     let identity = identityClient.loadIdentity()
                     state.reviewerIdentity = identity
-                    // Only gate when no identity is available from any source.
-                    if identity == nil {
-                        state.identity = IdentityFeature.State()
-                        return .none
-                    }
                     // A bunker identity must run the NIP-46 connect handshake at
                     // launch, not only when a review session loads: relay AUTH
                     // (NIP-42) signs through the bunker, and Browse PRs / Open
@@ -614,6 +610,8 @@ public struct AppFeature {
 
                 // Implements: FR-id-optional-reentry
                 case .openIdentityScreen:
+                    // Settings can be the caller, and its sheet blocks this one.
+                    state.settings = nil
                     state.identity = IdentityFeature.State(activeIdentity: state.reviewerIdentity)
                     return .none
 
