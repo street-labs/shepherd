@@ -1,6 +1,6 @@
 ---
-product-hash: 759a7eb8999156e9454875a44bb0df553a15e1756c8d20e8d5047df09b755718
-product-slugs: [AC-id-active-shown, AC-id-bunker-can-publish, AC-id-bunker-connect-failure, AC-id-bunker-login-invalid-uri, AC-id-bunker-login-valid, AC-id-bunker-logout, AC-id-bunker-no-host-key, AC-id-bunker-persists, AC-id-create-new, AC-id-create-persists, AC-id-created-can-publish, AC-id-dismiss-read-only, AC-id-login-invalid, AC-id-login-valid, AC-id-logout, AC-id-no-plaintext, AC-id-out-of-band-skips, AC-id-switch, FR-id-active-indicator, FR-id-bunker-connect-failure, FR-id-bunker-login, FR-id-bunker-persist, FR-id-create-new, FR-id-logout, FR-id-no-silent-override, FR-id-nsec-login, FR-id-optional-reentry, FR-id-out-of-band-honored, FR-id-persistence, FR-id-screen-when-no-identity, FR-id-show-new-nsec, FR-sr-bunker-signing, FR-sr-reviewer-identity, FR-srm-bunker-connect, FR-srm-bunker-sign-failure, FR-srm-event-sign, FR-srm-identity-indicator, FR-srm-identity-load, NFR-id-bunker-connect-latency, NFR-id-key-stays-local, NFR-id-key-validity, NFR-id-login-latency, NFR-id-no-plaintext-key]
+product-hash: 0096e6a13142e63d9dd385ad671157634639ff320093f5e5e261f195d2c28ccd
+product-slugs: [AC-id-active-shown, AC-id-bunker-can-publish, AC-id-bunker-connect-failure, AC-id-bunker-login-invalid-uri, AC-id-bunker-login-valid, AC-id-bunker-logout, AC-id-bunker-no-host-key, AC-id-bunker-persists, AC-id-create-new, AC-id-create-persists, AC-id-created-can-publish, AC-id-dismiss-read-only, AC-id-login-invalid, AC-id-login-valid, AC-id-logout, AC-id-no-launch-prompt, AC-id-no-plaintext, AC-id-out-of-band-skips, AC-id-switch, FR-id-active-indicator, FR-id-bunker-connect-failure, FR-id-bunker-login, FR-id-bunker-persist, FR-id-create-new, FR-id-logout, FR-id-no-silent-override, FR-id-nsec-login, FR-id-optional-reentry, FR-id-out-of-band-honored, FR-id-persistence, FR-id-screen-when-no-identity, FR-id-show-new-nsec, FR-sr-bunker-signing, FR-sr-reviewer-identity, FR-srm-bunker-connect, FR-srm-bunker-sign-failure, FR-srm-event-sign, FR-srm-identity-indicator, FR-srm-identity-load, NFR-id-bunker-connect-latency, NFR-id-key-stays-local, NFR-id-key-validity, NFR-id-login-latency, NFR-id-no-plaintext-key]
 ---
 # Identity — iOS Design Spec
 
@@ -10,13 +10,13 @@ product-slugs: [AC-id-active-shown, AC-id-bunker-can-publish, AC-id-bunker-conne
 
 ## What We're Designing
 
-The in-app Nostr identity screen for iPhone and iPad: a focused login/create surface where a reviewer pastes an existing `nsec`, pastes a NIP-46 `bunker://` URI, or generates a brand-new identity. On iOS this screen is the only identity configuration path (no env vars or config files), so it doubles as the first-run onboarding gate. It is presented as a sheet/full-screen form over the empty state, not a separate window (iOS has no multi-window). Once an identity is active, the existing reviewer-identity indicator (see `./shepherd-review.md`) surfaces it; this spec covers only the login surface itself.
+The in-app Nostr identity screen for iPhone and iPad: a focused login/create surface where a reviewer pastes an existing `nsec`, pastes a NIP-46 `bunker://` URI, or generates a brand-new identity. On iOS this screen is the only identity configuration path (no env vars or config files), so it is reached on demand from Settings; it never appears at launch. It is presented as a sheet/full-screen form over the empty state, not a separate window (iOS has no multi-window). Once an identity is active, the existing reviewer-identity indicator (see `./shepherd-review.md`) surfaces it; this spec covers only the login surface itself.
 
 ## Screen Inventory
 
 | Screen | Role |
 |---|---|
-| **Identity Sheet** | Self-service login / create-identity form, presented at launch when no identity is stored, and reachable on demand to switch or log out. Supports two login forms: a local secret key (`nsec`) and a NIP-46 bunker URI. |
+| **Identity Sheet** | Self-service login / create-identity form, opened on demand to log in, switch, or log out. Supports two login forms: a local secret key (`nsec`) and a NIP-46 bunker URI. |
 
 ## Screen Definitions
 
@@ -25,8 +25,8 @@ The in-app Nostr identity screen for iPhone and iPad: a focused login/create sur
 A centered single-purpose form where the reviewer provides or creates a Nostr identity.
 
 - **Entry points**:
-  - Automatically at launch when no identity is available from the Keychain (`FR-id-screen-when-no-identity`).
-  - On demand from the review surface when the reviewer chooses to switch or log out (`FR-id-optional-reentry`), via the identity indicator or a settings entry.
+  - Settings > Identity…, whether or not an identity is active (`FR-id-screen-when-no-identity`, `FR-id-optional-reentry`). Opening it closes Settings, discarding unsaved relay edits.
+  - Never automatically: with no identity, launch goes straight to the empty state (`AC-id-no-launch-prompt`).
 - **Layout**: A scrollable form centered on screen. Top-down regions:
   1. **Header** — the app glyph and a one-line title ("Sign in to publish review replies").
   2. **Form toggle** — a segmented control ("Secret Key" / "Bunker URI") selecting which login form the input expects. Defaults to "Secret Key". Switching clears the field and any error.
@@ -54,7 +54,7 @@ A centered single-purpose form where the reviewer provides or creates a Nostr id
   - Skip → dismiss to read-only mode.
   - Log out (logged-in variant) → forget stored identity → return to empty state.
   - Switch identity (logged-in variant) → reveal input → log in with a different key or URI.
-- **Requirements satisfied**: `FR-id-nsec-login`, `FR-id-create-new`, `FR-id-show-new-nsec`, `FR-id-screen-when-no-identity`, `FR-id-optional-reentry`, `FR-id-logout`, `FR-id-active-indicator`, `FR-id-bunker-login`, `FR-id-bunker-persist`, `FR-id-bunker-connect-failure`, `FR-id-ios-screen-is-only-path`, `AC-id-login-valid`, `AC-id-login-invalid`, `AC-id-create-new`, `AC-id-logout`, `AC-id-dismiss-read-only`, `AC-id-switch`, `AC-id-bunker-login-valid`, `AC-id-bunker-login-invalid-uri`, `AC-id-bunker-connect-failure`, `AC-id-bunker-persists`, `AC-id-bunker-logout`, `AC-id-ios-screen-is-only-path`.
+- **Requirements satisfied**: `FR-id-nsec-login`, `FR-id-create-new`, `FR-id-show-new-nsec`, `FR-id-screen-when-no-identity`, `FR-id-optional-reentry`, `FR-id-logout`, `FR-id-active-indicator`, `FR-id-bunker-login`, `FR-id-bunker-persist`, `FR-id-bunker-connect-failure`, `FR-id-ios-screen-is-only-path`, `AC-id-login-valid`, `AC-id-login-invalid`, `AC-id-create-new`, `AC-id-logout`, `AC-id-dismiss-read-only`, `AC-id-no-launch-prompt`, `AC-id-switch`, `AC-id-bunker-login-valid`, `AC-id-bunker-login-invalid-uri`, `AC-id-bunker-connect-failure`, `AC-id-bunker-persists`, `AC-id-bunker-logout`, `AC-id-ios-screen-is-only-path`.
 
 ## Interaction Flows
 
@@ -62,7 +62,7 @@ A centered single-purpose form where the reviewer provides or creates a Nostr id
 
 A reviewer who already has a Nostr identity and just installed Shepherd.
 
-1. Reviewer launches the app with no stored identity → the Identity Sheet appears in its empty/initial state.
+1. Reviewer opens Settings > Identity… with no stored identity → the Identity Sheet appears in its empty/initial state.
 2. Reviewer pastes their `nsec1…` into the secure field → Sign In enables.
 3. Reviewer taps Sign In → the app validates the key. On success the sheet dismisses and the empty state (or review surface) appears with the active identity indicator showing the reviewer's identity. On failure, an inline error appears and the reviewer corrects and resubmits.
 
@@ -70,13 +70,13 @@ A reviewer who already has a Nostr identity and just installed Shepherd.
 
 A reviewer new to Nostr who has no key.
 
-1. Launch with no identity → Identity Sheet appears.
+1. Reviewer opens Settings > Identity… → Identity Sheet appears.
 2. Reviewer taps "Create New Identity" → the form transitions to the backup-reveal state showing the generated `nsec1…`, a Copy button, and the backup warning.
-3. Reviewer copies the `nsec`, saves it, taps "I've saved my key" → the sheet dismisses with the new identity active. On the next launch, no identity sheet appears.
+3. Reviewer copies the `nsec`, saves it, taps "I've saved my key" → the sheet dismisses with the new identity active. On the next launch, the identity is still active.
 
 ### Skip and publish later
 
-1. Identity Sheet appears → reviewer taps "Skip for now" → the sheet dismisses into read-only / local-only mode.
+1. Reviewer launches with no identity → the empty state appears directly in read-only / local-only mode, with no prompt. (If the reviewer opens the Identity Sheet and taps "Skip for now", it dismisses back to the same mode.)
 2. The reviewer opens a patch review and tries to submit an inline comment → publishing is unavailable with a clear indication (reusing the no-identity indicator behavior, `./shepherd-review.md`), and the comment is saved locally.
 
 ### Log out and switch
@@ -87,10 +87,10 @@ A reviewer new to Nostr who has no key.
 
 ### Login with a bunker (no raw key on device)
 
-1. Launch with no identity → Identity Sheet appears.
+1. Reviewer opens Settings > Identity… → Identity Sheet appears.
 2. Reviewer switches the form toggle to "Bunker URI" and pastes their `bunker://…` connection string.
 3. Taps Sign In → the form enters the Connecting state while the app runs the NIP-46 handshake. On success the sheet dismisses with the active identity indicator showing the bunker identity as connected. On failure (unreachable signer, bad secret, timeout) an inline error names the bunker as the cause, the URI is retained, and the reviewer can retry.
-4. On the next launch, the app reconnects to the bunker using the stored URI and no login sheet appears.
+4. On the next launch, the app reconnects to the bunker using the stored URI and the identity is active again.
 
 ## Component Specs
 
@@ -110,7 +110,7 @@ A read-only display of a freshly generated `nsec` with a backup confirmation gat
 - **Variants**: revealed (default after generation).
 - **Inputs**: the generated `nsec1…` string.
 - **States**: copy-not-copied (Copy button toggles to a brief "Copied" confirmation).
-- **Behavior**: the "I've saved my key" button is the only way out of this state; it is always enabled (single confirmation is the v1 choice, per shared Open Question 3).
+- **Behavior**: the "I've saved my key" button is the only way out of this state; it is always enabled (single confirmation is the v1 choice, per shared Open Question 2).
 
 ## Responsive Behavior
 
@@ -126,5 +126,5 @@ The Identity Sheet is a single-column form and presents identically on iPhone an
 
 ## Open Questions
 
-1. **Sheet vs. full-screen cover on compact**: a sheet (form-sheet) vs. a full-screen cover for the first-run gate. A full-screen cover reads as a more deliberate onboarding gate; a sheet is lighter. Deferred to a visual prototype.
+1. **Sheet vs. full-screen cover on compact**: a sheet (form-sheet) vs. a full-screen cover for the on-demand screen. A full-screen cover reads as more deliberate; a sheet is lighter. Deferred to a visual prototype.
 2. **Where the on-demand entry lives**: the identity indicator tap vs. a Settings entry vs. both. The indicator tap is the most discoverable; deferred to prototype.

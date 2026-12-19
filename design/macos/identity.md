@@ -1,6 +1,6 @@
 ---
-product-hash: 759a7eb8999156e9454875a44bb0df553a15e1756c8d20e8d5047df09b755718
-product-slugs: [AC-id-active-shown, AC-id-bunker-can-publish, AC-id-bunker-connect-failure, AC-id-bunker-login-invalid-uri, AC-id-bunker-login-valid, AC-id-bunker-logout, AC-id-bunker-no-host-key, AC-id-bunker-persists, AC-id-create-new, AC-id-create-persists, AC-id-created-can-publish, AC-id-dismiss-read-only, AC-id-login-invalid, AC-id-login-valid, AC-id-logout, AC-id-no-plaintext, AC-id-out-of-band-skips, AC-id-switch, FR-id-active-indicator, FR-id-bunker-connect-failure, FR-id-bunker-login, FR-id-bunker-persist, FR-id-create-new, FR-id-logout, FR-id-no-silent-override, FR-id-nsec-login, FR-id-optional-reentry, FR-id-out-of-band-honored, FR-id-persistence, FR-id-screen-when-no-identity, FR-id-show-new-nsec, FR-sr-bunker-signing, FR-sr-reviewer-identity, FR-srm-bunker-connect, FR-srm-bunker-sign-failure, FR-srm-event-sign, FR-srm-identity-indicator, FR-srm-identity-load, NFR-id-bunker-connect-latency, NFR-id-key-stays-local, NFR-id-key-validity, NFR-id-login-latency, NFR-id-no-plaintext-key]
+product-hash: 0096e6a13142e63d9dd385ad671157634639ff320093f5e5e261f195d2c28ccd
+product-slugs: [AC-id-active-shown, AC-id-bunker-can-publish, AC-id-bunker-connect-failure, AC-id-bunker-login-invalid-uri, AC-id-bunker-login-valid, AC-id-bunker-logout, AC-id-bunker-no-host-key, AC-id-bunker-persists, AC-id-create-new, AC-id-create-persists, AC-id-created-can-publish, AC-id-dismiss-read-only, AC-id-login-invalid, AC-id-login-valid, AC-id-logout, AC-id-no-launch-prompt, AC-id-no-plaintext, AC-id-out-of-band-skips, AC-id-switch, FR-id-active-indicator, FR-id-bunker-connect-failure, FR-id-bunker-login, FR-id-bunker-persist, FR-id-create-new, FR-id-logout, FR-id-no-silent-override, FR-id-nsec-login, FR-id-optional-reentry, FR-id-out-of-band-honored, FR-id-persistence, FR-id-screen-when-no-identity, FR-id-show-new-nsec, FR-sr-bunker-signing, FR-sr-reviewer-identity, FR-srm-bunker-connect, FR-srm-bunker-sign-failure, FR-srm-event-sign, FR-srm-identity-indicator, FR-srm-identity-load, NFR-id-bunker-connect-latency, NFR-id-key-stays-local, NFR-id-key-validity, NFR-id-login-latency, NFR-id-no-plaintext-key]
 ---
 # Identity — macOS Design Spec
 
@@ -9,13 +9,13 @@ product-slugs: [AC-id-active-shown, AC-id-bunker-can-publish, AC-id-bunker-conne
 
 ## What We're Designing
 
-The in-app Nostr identity screen for the native macOS app: a single-window onboarding/login surface where a reviewer pastes an existing `nsec` to log in, or generates a brand-new identity with one click. It is the self-service replacement for the out-of-band env/config-file identity setup, and it gates into the existing review window only when no identity is available. The design reuses the existing reviewer-identity indicator (`IdentityIndicatorView`) to show the active identity once logged in, so this spec covers only the login surface itself.
+The in-app Nostr identity screen for the native macOS app: a single-window onboarding/login surface where a reviewer pastes an existing `nsec` to log in, or generates a brand-new identity with one click. It is the self-service replacement for the out-of-band env/config-file identity setup, and it opens only when the reviewer asks for it, never at launch. The design reuses the existing reviewer-identity indicator (`IdentityIndicatorView`) to show the active identity once logged in, so this spec covers only the login surface itself.
 
 ## Screen Inventory
 
 | Screen | Role |
 |---|---|
-| **Identity Window** | Self-service login / create-identity gate shown when no identity is available, and reachable on demand to switch or log out. Supports two login forms: a local secret key (`nsec`) and a NIP-46 bunker URI. |
+| **Identity Window** | Self-service login / create-identity surface, opened on demand to log in, switch, or log out. Supports two login forms: a local secret key (`nsec`) and a NIP-46 bunker URI. |
 
 ## Screen Definitions
 
@@ -24,8 +24,8 @@ The in-app Nostr identity screen for the native macOS app: a single-window onboa
 A centered single-purpose window where the reviewer provides or creates a Nostr identity.
 
 - **Entry points**:
-  - Automatically at launch when no identity is available from any source (`FR-id-screen-when-no-identity`).
-  - On demand from the review window when the reviewer chooses to switch or log out (`FR-id-optional-reentry`).
+  - Review > Identity… (⇧⌘I), or Settings (⌘,) > Identity…, whether or not an identity is active (`FR-id-screen-when-no-identity`, `FR-id-optional-reentry`). Opening it from Settings closes Settings, discarding unsaved relay edits.
+  - Never automatically: with no identity, launch goes straight to the review window (`AC-id-no-launch-prompt`).
 - **Layout**: A centered card on a plain background, vertically centered in the window. The card is narrow (roughly 420pt wide) so it reads as a focused dialog, not a full document. Top-down regions:
   1. **Header** — the app name/glyph and a one-line title ("Sign in to publish review replies").
   2. **Identity input** — a secure text field for pasting an `nsec1...` or a `bunker://` URI, with a segmented or toggle control to choose which form is being entered.
@@ -40,7 +40,7 @@ A centered single-purpose window where the reviewer provides or creates a Nostr 
   - **Create New Identity button**: secondary (bordered, not filled). Local-key only; triggers key generation (`FR-id-create-new`) and transitions the card to the backup-reveal state. Not shown when the "Bunker URI" form is active (a bunker cannot be created in-app).
   - **Skip for now link**: subtle (plain link, no button chrome). Dismisses the window into read-only / local-only mode (`AC-id-dismiss-read-only`).
 - **States**:
-  - **Empty / initial**: field empty, Sign In disabled, Create and Skip visible. This is the state when no identity exists at launch.
+  - **Empty / initial**: field empty, Sign In disabled, Create and Skip visible. This is the state when the window is opened with no active identity.
   - **Error**: field contains input, an inline error string below the field names the problem; Sign In re-enabled so the reviewer can correct and resubmit.
   - **Backup reveal** (after Create New Identity): the field is replaced by a read-only display of the generated `nsec1…` in full, a Copy button, a warning line ("This is your only chance to save this key. If you lose it, you lose access to this identity."), and an "I've saved my key" confirmation button (`FR-id-show-new-nsec`). The reviewer cannot dismiss the backup reveal without confirming.
   - **Connecting** (bunker login only): after the reviewer submits a `bunker://` URI, the card shows a "Connecting to bunker…" in-progress state with the Sign In button disabled; on success it transitions to the logged-in variant, on failure to the error state with the URI retained (`AC-id-bunker-connect-failure`).
@@ -52,7 +52,7 @@ A centered single-purpose window where the reviewer provides or creates a Nostr 
   - Skip → dismiss to read-only mode.
   - Log out (logged-in variant) → forget stored identity (secret key or bunker URI) → return to empty state.
   - Switch identity (logged-in variant) → reveal input → log in with a different key or bunker URI (`AC-id-switch`).
-- **Requirements satisfied**: `FR-id-nsec-login`, `FR-id-create-new`, `FR-id-show-new-nsec`, `FR-id-screen-when-no-identity`, `FR-id-optional-reentry`, `FR-id-logout`, `FR-id-active-indicator`, `FR-id-bunker-login`, `FR-id-bunker-persist`, `FR-id-bunker-connect-failure`, `AC-id-login-valid`, `AC-id-login-invalid`, `AC-id-create-new`, `AC-id-logout`, `AC-id-dismiss-read-only`, `AC-id-switch`, `AC-id-bunker-login-valid`, `AC-id-bunker-login-invalid-uri`, `AC-id-bunker-connect-failure`, `AC-id-bunker-persists`, `AC-id-bunker-logout`.
+- **Requirements satisfied**: `FR-id-nsec-login`, `FR-id-create-new`, `FR-id-show-new-nsec`, `FR-id-screen-when-no-identity`, `FR-id-optional-reentry`, `FR-id-logout`, `FR-id-active-indicator`, `FR-id-bunker-login`, `FR-id-bunker-persist`, `FR-id-bunker-connect-failure`, `AC-id-login-valid`, `AC-id-login-invalid`, `AC-id-create-new`, `AC-id-logout`, `AC-id-dismiss-read-only`, `AC-id-no-launch-prompt`, `AC-id-switch`, `AC-id-bunker-login-valid`, `AC-id-bunker-login-invalid-uri`, `AC-id-bunker-connect-failure`, `AC-id-bunker-persists`, `AC-id-bunker-logout`.
 
 ## Interaction Flows
 
@@ -60,7 +60,7 @@ A centered single-purpose window where the reviewer provides or creates a Nostr 
 
 A reviewer who already has a Nostr identity and just installed Shepherd.
 
-1. Reviewer launches the app with no configured identity → the Identity Window appears in its empty/initial state.
+1. Reviewer opens Review > Identity… with no configured identity → the Identity Window appears in its empty/initial state.
 2. Reviewer pastes their `nsec1…` into the secure field → the Sign In button enables.
 3. Reviewer clicks Sign In → the app validates the key. On success the window dismisses and the main review window appears with the active identity indicator showing the reviewer's identity. On failure, an inline error appears under the field and the reviewer corrects and resubmits.
 
@@ -68,15 +68,15 @@ A reviewer who already has a Nostr identity and just installed Shepherd.
 
 A reviewer new to Nostr who has no key.
 
-1. Reviewer launches the app with no identity → Identity Window appears.
+1. Reviewer opens Review > Identity… → Identity Window appears.
 2. Reviewer clicks "Create New Identity" → the card transitions to the backup-reveal state showing the generated `nsec1…`, a Copy button, and the backup warning.
-3. Reviewer copies the `nsec`, saves it somewhere safe, then clicks "I've saved my key" → the window dismisses and the main review window appears with the new identity active. On the next launch, no identity screen appears (`AC-id-create-persists`).
+3. Reviewer copies the `nsec`, saves it somewhere safe, then clicks "I've saved my key" → the window dismisses and the main review window appears with the new identity active. On the next launch, the identity is still active (`AC-id-create-persists`).
 
 ### Skip and publish later
 
 A reviewer who wants to read a patch now and set up identity later.
 
-1. Identity Window appears → reviewer clicks "Skip for now" → the window dismisses into read-only / local-only mode.
+1. Reviewer launches the app with no identity → the review window appears directly in read-only / local-only mode, with no prompt. (If the reviewer opens the Identity Window and clicks "Skip for now", it dismisses back to the same mode.)
 2. The reviewer opens a patch review and tries to submit an inline comment → publishing is unavailable with a clear indication (reusing the existing no-identity indicator behavior from `FR-srm-identity-indicator`), and the comment is saved locally.
 
 ### Log out and switch
@@ -91,10 +91,10 @@ A reviewer who wants to rotate keys.
 
 A reviewer who keeps their secret key in a NIP-46 remote signer and does not want a raw `nsec` on this machine.
 
-1. Reviewer launches the app with no identity → Identity Window appears.
+1. Reviewer opens Review > Identity… → Identity Window appears.
 2. Reviewer switches the form toggle to "Bunker URI" and pastes their `bunker://…` connection string.
 3. Reviewer clicks Sign In → the card enters the Connecting state while the app runs the NIP-46 handshake. On success the window dismisses and the main review window appears with the active identity indicator showing the bunker identity as connected. On failure (unreachable signer, bad secret, timeout) an inline error names the bunker as the cause, the URI is retained, and the reviewer can correct and retry (`AC-id-bunker-connect-failure`).
-4. On the next launch, the app reconnects to the bunker using the stored URI and no login screen appears (`AC-id-bunker-persists`).
+4. On the next launch, the app reconnects to the bunker using the stored URI and the identity is active again (`AC-id-bunker-persists`).
 
 ## Component Specs
 
@@ -114,7 +114,7 @@ A read-only display of a freshly generated `nsec` with a backup confirmation gat
 - **Variants**: revealed (default after generation).
 - **Inputs**: the generated `nsec1…` string.
 - **States**: copy-not-copied (Copy button toggles to a brief "Copied" confirmation, reusing the existing copy-confirmation pattern from the toolbar).
-- **Behavior**: the "I've saved my key" button is the only way out of this state; it is always enabled (the app cannot verify the reviewer actually saved the key, per open question 3 — a single confirmation is the v1 choice).
+- **Behavior**: the "I've saved my key" button is the only way out of this state; it is always enabled (the app cannot verify the reviewer actually saved the key, per open question 2 — a single confirmation is the v1 choice).
 
 ## Responsive Behavior
 

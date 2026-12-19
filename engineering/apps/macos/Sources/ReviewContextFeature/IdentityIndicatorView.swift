@@ -140,7 +140,7 @@ public struct IdentityIndicatorView: View {
                 Text("No identity — replies won't publish")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.orange)
-                Text("Set SHEPHERD_BUNKER / ~/.config/nostr/bunker, or SHEPHERD_NSEC / ~/.config/nostr/identity")
+                Text("Sign in from Settings > Identity…")
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
             }

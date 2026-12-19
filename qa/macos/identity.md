@@ -1,6 +1,6 @@
 ---
-product-hash: 759a7eb8999156e9454875a44bb0df553a15e1756c8d20e8d5047df09b755718
-product-slugs: [AC-id-active-shown, AC-id-bunker-can-publish, AC-id-bunker-connect-failure, AC-id-bunker-login-invalid-uri, AC-id-bunker-login-valid, AC-id-bunker-logout, AC-id-bunker-no-host-key, AC-id-bunker-persists, AC-id-create-new, AC-id-create-persists, AC-id-created-can-publish, AC-id-dismiss-read-only, AC-id-login-invalid, AC-id-login-valid, AC-id-logout, AC-id-no-plaintext, AC-id-out-of-band-skips, AC-id-switch, FR-id-active-indicator, FR-id-bunker-connect-failure, FR-id-bunker-login, FR-id-bunker-persist, FR-id-create-new, FR-id-logout, FR-id-no-silent-override, FR-id-nsec-login, FR-id-optional-reentry, FR-id-out-of-band-honored, FR-id-persistence, FR-id-screen-when-no-identity, FR-id-show-new-nsec, FR-sr-bunker-signing, FR-sr-reviewer-identity, FR-srm-bunker-connect, FR-srm-bunker-sign-failure, FR-srm-event-sign, FR-srm-identity-indicator, FR-srm-identity-load, NFR-id-bunker-connect-latency, NFR-id-key-stays-local, NFR-id-key-validity, NFR-id-login-latency, NFR-id-no-plaintext-key]
+product-hash: 0096e6a13142e63d9dd385ad671157634639ff320093f5e5e261f195d2c28ccd
+product-slugs: [AC-id-active-shown, AC-id-bunker-can-publish, AC-id-bunker-connect-failure, AC-id-bunker-login-invalid-uri, AC-id-bunker-login-valid, AC-id-bunker-logout, AC-id-bunker-no-host-key, AC-id-bunker-persists, AC-id-create-new, AC-id-create-persists, AC-id-created-can-publish, AC-id-dismiss-read-only, AC-id-login-invalid, AC-id-login-valid, AC-id-logout, AC-id-no-launch-prompt, AC-id-no-plaintext, AC-id-out-of-band-skips, AC-id-switch, FR-id-active-indicator, FR-id-bunker-connect-failure, FR-id-bunker-login, FR-id-bunker-persist, FR-id-create-new, FR-id-logout, FR-id-no-silent-override, FR-id-nsec-login, FR-id-optional-reentry, FR-id-out-of-band-honored, FR-id-persistence, FR-id-screen-when-no-identity, FR-id-show-new-nsec, FR-sr-bunker-signing, FR-sr-reviewer-identity, FR-srm-bunker-connect, FR-srm-bunker-sign-failure, FR-srm-event-sign, FR-srm-identity-indicator, FR-srm-identity-load, NFR-id-bunker-connect-latency, NFR-id-key-stays-local, NFR-id-key-validity, NFR-id-login-latency, NFR-id-no-plaintext-key]
 ---
 # Identity — macOS Test Plan
 
@@ -23,6 +23,7 @@ The in-app Nostr identity login and creation flow for the native macOS app: past
 | `AC-id-created-can-publish` | `TC-id-created-publishes` | Not started |
 | `AC-id-logout` | `TC-id-logout`, `TC-id-logout-then-relaunch` | Not started |
 | `AC-id-out-of-band-skips` | `TC-id-out-of-band-skips` | Not started |
+| `AC-id-no-launch-prompt` | `TC-id-no-launch-prompt` | Pass |
 | `AC-id-dismiss-read-only` | `TC-id-skip-read-only` | Not started |
 | `AC-id-active-shown` | `TC-id-active-indicator` | Not started |
 | `AC-id-no-plaintext` | `TC-id-no-plaintext-disk` | Not started |
@@ -49,7 +50,7 @@ The happy and error paths for adopting an existing secret key in-app.
 - **Covers**: `AC-id-login-valid`, `FR-id-nsec-login`
 - **Preconditions**: Keychain has no stored identity; no out-of-band identity configured.
 - **Steps**:
-  1. Launch the app — the Identity Window appears.
+  1. Launch the app and open Review > Identity… — the Identity Window appears.
   2. Paste a known-valid `nsec1…` into the secure field.
   3. Click Sign In.
 - **Expected Result**: The window dismisses, the main review window appears, and the active identity indicator shows the public key matching the pasted nsec.
@@ -60,7 +61,7 @@ The happy and error paths for adopting an existing secret key in-app.
 - **Preconditions**: A successful login just completed.
 - **Steps**:
   1. Quit and relaunch the app.
-- **Expected Result**: The Identity Window does not appear; the same identity is active (indicator shows the same public key).
+- **Expected Result**: The same identity is active (indicator shows the same public key).
 
 #### Reject malformed format `TC-id-login-invalid-format`
 - **Type**: Unit (reducer) + Integration (UI)
@@ -98,7 +99,7 @@ Generating a fresh identity in-app.
 - **Covers**: `AC-id-create-new`, `FR-id-create-new`
 - **Preconditions**: Keychain empty; no out-of-band identity.
 - **Steps**:
-  1. Launch — Identity Window appears.
+  1. Open Review > Identity… — Identity Window appears.
   2. Click "Create New Identity".
 - **Expected Result**: The card transitions to the backup-reveal state showing a generated `nsec1…`, a Copy button, and the backup warning. A new identity is adopted (indicator shows its public key after confirmation).
 
@@ -145,13 +146,13 @@ Generating a fresh identity in-app.
   2. Click Log Out.
 - **Expected Result**: The stored secret key is removed (Keychain entry deleted), publishing becomes unavailable, and the card returns to the empty/initial state.
 
-#### Logout then relaunch shows screen `TC-id-logout-then-relaunch`
+#### Logout persists across relaunch `TC-id-logout-then-relaunch`
 - **Type**: Integration (manual — relaunch)
 - **Covers**: `AC-id-logout`, `FR-id-screen-when-no-identity`
 - **Preconditions**: Logout just completed; no out-of-band identity.
 - **Steps**:
   1. Quit and relaunch the app.
-- **Expected Result**: The Identity Window appears again (no stored identity).
+- **Expected Result**: No identity is active, and the Identity Window does not appear on its own.
 
 #### Switch identity `TC-id-switch-identity`
 - **Type**: Integration
@@ -171,7 +172,7 @@ Logging in by pasting a `bunker://` URI instead of a raw `nsec`, so the secret k
 - **Covers**: `AC-id-bunker-login-valid`, `FR-id-bunker-login`
 - **Preconditions**: Keychain has no stored identity; no out-of-band identity; a reachable NIP-46 bunker is available (or a mock `BunkerClient` returning a pubkey).
 - **Steps**:
-  1. Launch the app — the Identity Window appears.
+  1. Launch the app and open Review > Identity… — the Identity Window appears.
   2. Switch the form toggle to "Bunker URI" and paste a valid `bunker://…` URI.
   3. Click Sign In.
 - **Expected Result**: The card enters a Connecting state, the app connects to the signer, obtains the reviewer's public key, adopts the bunker identity, the window dismisses, and the indicator shows the bunker identity as connected.
@@ -216,7 +217,7 @@ Logging in by pasting a `bunker://` URI instead of a raw `nsec`, so the secret k
 - **Steps**:
   1. Open the Identity Window on demand.
   2. Click Log Out.
-- **Expected Result**: The stored bunker URI is removed (Keychain entry deleted), the bunker control channel closes, publishing becomes unavailable, and the card returns to the empty/initial state. On next launch (with no out-of-band identity) the login screen appears.
+- **Expected Result**: The stored bunker URI is removed (Keychain entry deleted), the bunker control channel closes, publishing becomes unavailable, and the card returns to the empty/initial state. On next launch (with no out-of-band identity) no identity is active.
 
 #### Bunker secret never on host `TC-id-bunker-no-host-key`
 - **Type**: Manual
@@ -250,11 +251,20 @@ Logging in by pasting a `bunker://` URI instead of a raw `nsec`, so the secret k
 #### Skip proceeds to read-only `TC-id-skip-read-only`
 - **Type**: Integration (manual — patch review)
 - **Covers**: `AC-id-dismiss-read-only`, `FR-id-screen-when-no-identity`
-- **Preconditions**: No identity available; Identity Window shown.
+- **Preconditions**: No identity available; Identity Window opened on demand.
 - **Steps**:
   1. Click "Skip for now".
   2. Open a patch review and submit an inline comment.
 - **Expected Result**: The window dismisses into read-only mode; submitting a comment records it locally and publishing is unavailable with a clear indication (no identity).
+
+#### Launch without an identity is not interrupted `TC-id-no-launch-prompt`
+- **Type**: Unit (reducer)
+- **Covers**: `AC-id-no-launch-prompt`, `FR-id-screen-when-no-identity`, `FR-id-optional-reentry`
+- **Preconditions**: No identity available from any source.
+- **Steps**:
+  1. Launch the app.
+  2. Open the Identity Window on demand.
+- **Expected Result**: After step 1 no Identity Window is presented. After step 2 it is, in its empty/initial state.
 
 ### Active identity indicator
 

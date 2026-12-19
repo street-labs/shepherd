@@ -287,7 +287,7 @@ A small identity indicator appears in the inspector, directly above the Patch Th
   - **Green** — connected (handshake complete, ready to sign).
   - **Amber, pulsing** — connecting (handshake in progress at launch).
   - **Red** — failed (bunker unreachable, refused the connection, or the control channel dropped). A one-line subtext names the problem (e.g. `Bunker not responding on <relay>`). Hovering/VoiceOver exposes the full `bunker://` URI as the accessibility label.
-- **No identity configured** — the indicator shows a warning glyph (`exclamationmark.triangle.fill`, orange) with the text `No identity — replies won't publish`, plus a one-line hint naming the configuration paths the app reads (e.g. `Set SHEPHERD_BUNKER / ~/.config/nostr/bunker, or SHEPHERD_NSEC / ~/.config/nostr/identity`). The reviewer can still read the thread and leave local comments, but no publish action is offered and submitting a comment records it locally only.
+- **No identity configured** — the indicator shows a warning glyph (`exclamationmark.triangle.fill`, orange) with the text `No identity — replies won't publish`, plus a one-line hint pointing to the in-app sign-in (`Sign in from Settings > Identity…`). The reviewer can still read the thread and leave local comments, but no publish action is offered and submitting a comment records it locally only.
 
 The indicator is present for every patch review and absent for every non-patch review.
 

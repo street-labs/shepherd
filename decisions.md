@@ -529,6 +529,14 @@ cc753f2 (Fix structural lane violation: platform name in shared product pointer 
 **Decision**: `/shepherd` installs the app once as `~/Applications/Shepherd.app` and hands each session to it as `shepherd://session/<id>`. The app opens a window per session, each with its own store, instead of the launcher starting a fresh process per session with `open -n`.
 **Rationale**: A process per session piled up Shepherd instances in the Dock and meant windows could never coordinate. `FR-crp-macos-slash-command-launch` already specified one app with a window per session; the launcher had drifted from it. Re-launching an open session brings its window forward rather than reloading it, so in-progress comments are never discarded.
 
+## 2026-12-17 — The identity screen never opens at launch
+**Context**: With no identity configured, the identity screen opened on every launch, and "Skip for now" was not remembered. Every local review started with a Nostr sign-in prompt that a reviewer who never publishes has no use for.
+**Decision**: Launch resolves the identity silently and never presents the screen. It opens only on demand (Review > Identity… or Settings > Identity… on macOS, Settings > Identity… on iOS). The no-identity indicator in patch reviews points to Settings > Identity….
+**Alternatives considered**: Remembering "Skip for now" — rejected; it still interrupts the first launch and adds a persisted flag.
+**Rationale**: An identity is needed only to publish, so its absence should not block reviewing.
+**Consequences**: `FR-id-screen-when-no-identity` keeps its slug with the new behavior. New slug: `AC-id-no-launch-prompt` (+ `TC-id-no-launch-prompt`, `TC-id-ios-no-launch-prompt`).
+**Slug references**: `FR-id-screen-when-no-identity`, `FR-id-optional-reentry`, `FR-id-persistence`, `AC-id-no-launch-prompt`
+
 <!--
 Entry template:
 
