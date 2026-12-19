@@ -90,7 +90,7 @@ fi
 # asc requires --version in local-build mode; source of truth is the
 # hand-maintained Info.plist (project.yml sets GENERATE_INFOPLIST_FILE=NO).
 INFO_PLIST="$IOS_DIR/ShepherdiOSApp/Resources/Info.plist"
-VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO_PLIST")"
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO_PLIST" || true)"
 [ -n "$VERSION" ] || { echo "deploy-ios: could not read CFBundleShortVersionString from $INFO_PLIST"; exit 2; }
 
 # Resolve the next free CFBundleVersion from App Store Connect and stamp it
@@ -103,7 +103,7 @@ VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO
 # committed CFBundleVersion is just a seed; this line overwrites it for the
 # archive only (the working-tree edit is left in place as a record of what
 # was shipped — commit it if you want to track that, or revert).
-NEXT_BUILD_JSON="$(asc builds next-build-number --app "$SHEPHERD_ASC_APP_ID" --version "$VERSION" --platform IOS 2>/dev/null)"
+NEXT_BUILD_JSON="$(asc builds next-build-number --app "$SHEPHERD_ASC_APP_ID" --version "$VERSION" --platform IOS 2>/dev/null || true)"
 NEXT_BUILD="$(printf '%s' "$NEXT_BUILD_JSON" | sed -n 's/.*"nextBuildNumber":"\([0-9]*\)".*/\1/p')"
 [ -n "$NEXT_BUILD" ] || { echo "deploy-ios: could not resolve next build number from ASC; got: $NEXT_BUILD_JSON"; exit 2; }
 echo "deploy-ios: stamping CFBundleVersion=$NEXT_BUILD (next free build for $VERSION) into $INFO_PLIST"
